@@ -18,7 +18,7 @@ fi
 
 SLOT="0"
 
-VIDEO_PLATFORMS="+dri gles +sdl"
+VIDEO_PLATFORMS="+dri gles +sdl2 sdl3"
 AUDIO_PLATFORMS="+openal miniaudio"
 IUSE="${VIDEO_PLATFORMS} ${AUDIO_PLATFORMS}
 	camera +decode +encode +nested wayland docs debug
@@ -26,8 +26,9 @@ IUSE="${VIDEO_PLATFORMS} ${AUDIO_PLATFORMS}
 # at least one video platform must be selected, egl-dri and egl-gles are mutually exclusive
 # egl-gles and sdl are also mutually exclusive whereas egl-dri supports hybrid-sdl
 REQUIRED_USE="
-	|| ( dri gles sdl )
-	gles? ( !dri !sdl )
+	|| ( dri gles sdl2 sdl3 )
+	gles? ( !dri !sdl2 !sdl3 )
+	?? ( sdl2 sdl3 )
 	?? ( openal miniaudio )
 	camera? ( decode )
 "
@@ -35,6 +36,8 @@ REQUIRED_USE="
 DEPEND="
 	dev-db/sqlite
 	media-libs/libglvnd
+	sdl2? ( media-libs/libsdl2 )
+	sdl3? ( media-libs/libsdl3 )
 	dev-lang/luajit
 	media-libs/freetype
 	media-libs/harfbuzz
@@ -79,8 +82,9 @@ src_configure() {
 		-DDISTR_TAG='Gentoo Linux'
 		-DCMAKE_BUILD_TYPE=$(usex debug "DebugTrace" "Release")
 		-DAGP_PLATFORM=gl21
-		-DVIDEO_PLATFORM=$(usex dri "egl-dri" $(usex gles "egl-gles" "sdl2"))
-		-DHYBRID_SDL=$(usex dri $(usex sdl "ON" "OFF") "OFF")
+		-DVIDEO_PLATFORM=$(usev dri "egl-dri" || usev gles "egl-gles" || usev sdl3 || echo sdl2)
+		-DHYBRID_SDL=$(usex dri $(use sdl3 || use sdl2 && echo "ON") "OFF")
+		-DEXPERIMENTAL_SDL3=$(usex sdl3 "ON" "OFF")
 		-DAUDIO_PLATFORM=$(usev openal || usev miniaudio || echo "stub")
 		-DDISABLE_FSRV_DECODE=$(usex decode OFF ON)
 		-DDISABLE_FSRV_ENCODE=$(usex encode OFF ON)
